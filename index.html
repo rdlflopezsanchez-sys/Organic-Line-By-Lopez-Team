@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organic Line by López Team | Tienda & Rastreo</title>
+  <style>
+    :root {
+      --primary: #16a34a;
+      --primary-dark: #15803d;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
+
+    /* Header */
+    header {
+      background: var(--card); padding: 14px 20px; position: sticky; top: 0; z-index: 20;
+      border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.15rem; margin: 0; color: var(--primary-dark); }
+    .brand span { font-size: 0.78rem; color: var(--muted); display: block; }
+    .sae-selector {
+      padding: 6px 10px; border-radius: 8px; border: 1px solid var(--primary);
+      background: #f0fdf4; color: var(--primary-dark); font-weight: 600; font-size: 0.85rem;
+    }
+
+    /* Buscador y Filtros */
+    .controls { max-width: 1100px; margin: 16px auto; padding: 0 16px; }
+    .search-bar {
+      width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border);
+      font-size: 0.95rem; margin-bottom: 12px; outline: none;
+    }
+    .search-bar:focus { border-color: var(--primary); }
+    .categories { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+    .cat-btn {
+      padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border);
+      background: var(--card); cursor: pointer; white-space: nowrap; font-size: 0.85rem;
+    }
+    .cat-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+    /* Grid de Productos */
+    .grid {
+      max-width: 1100px; margin: 0 auto; padding: 0 16px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px;
+    }
+    .card {
+      background: var(--card); border-radius: 14px; border: 1px solid var(--border);
+      padding: 14px; display: flex; flex-direction: column; justify-content: space-between;
+      transition: transform 0.15s;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.05); }
+    .badge-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .sae-code { font-size: 0.72rem; background: #f1f5f9; padding: 3px 7px; border-radius: 6px; color: var(--muted); font-family: monospace; }
+    .stock-alert { font-size: 0.72rem; font-weight: 600; color: #b45309; background: #fef3c7; padding: 3px 7px; border-radius: 6px; }
+    .stock-ok { font-size: 0.72rem; color: var(--primary-dark); }
+    .prod-emoji { font-size: 2.4rem; margin: 6px 0; }
+    .prod-title { font-weight: 700; font-size: 1rem; margin: 4px 0; }
+    .prod-unit { font-size: 0.8rem; color: var(--muted); }
+    .price-row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+    .price { font-size: 1.15rem; font-weight: 800; color: var(--text); }
+    .add-btn {
+      background: var(--primary); color: #fff; border: none; padding: 8px 14px;
+      border-radius: 10px; font-weight: 600; cursor: pointer;
+    }
+    .add-btn:hover { background: var(--primary-dark); }
+
+    /* Barra inferior flotante estilo Uber Eats */
+    .cart-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 32px); max-width: 600px; background: var(--text); color: #fff;
+      padding: 14px 20px; border-radius: 14px; display: flex; justify-content: space-between;
+      align-items: center; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 30;
+    }
+    .cart-bar.hidden { display: none; }
+
+    /* Modales (Carrito y Monitor GPS) */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 40;
+      display: none; justify-content: center; align-items: flex-end;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); width: 100%; max-width: 540px; border-radius: 20px 20px 0 0;
+      padding: 20px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .qty-controls button {
+      width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border);
+      background: #f8fafc; font-weight: bold; cursor: pointer;
+    }
+
+    /* Opciones de Pago */
+    .pay-options { margin: 16px 0; display: grid; gap: 10px; }
+    .pay-card {
+      border: 2px solid var(--border); border-radius: 12px; padding: 12px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .pay-card.selected { border-color: var(--primary); background: #f0fdf4; }
+    .promo-tag { background: var(--primary); color: #fff; font-size: 0.72rem; padding: 2px 8px; border-radius: 10px; font-weight: 700; }
+
+    /* Monitor de Pedido Estilo Uber Eats */
+    .tracker-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-top: 14px; }
+    .eta-big { font-size: 1.6rem; font-weight: 800; color: var(--primary-dark); margin: 4px 0; }
+    .progress-track { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 14px 0; }
+    .progress-fill { height: 100%; background: var(--primary); width: 25%; transition: width 0.6s ease; }
+    .steps { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+    .steps span.active { color: var(--primary-dark); font-weight: 700; }
+    .map-sim {
+      margin-top: 14px; height: 140px; border-radius: 12px;
+      background: linear-gradient(135deg, #dcfce7 0%, #e0f2fe 100%);
+      border: 1px solid #cbd5e1; position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; flex-direction: column;
+    }
+    .driver-pin {
+      position: absolute; font-size: 1.8rem; transition: left 1s linear, top 1s linear;
+      left: 15%; top: 55%;
+    }
+    .btn-full {
+      width: 100%; padding: 14px; border-radius: 12px; border: none;
+      background: var(--primary); color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span style="font-size:1.8rem;">🥑</span>
+    <div>
+      <h1>Organic Line by López Team</h1>
+      <span>Sincronizado con Catálogo Aspel SAE</span>
+    </div>
+  </div>
+  <div>
+    <select id="priceListSelect" class="sae-selector" onchange="renderProducts()">
+      <option value="p1">SAE Lista 1: Público</option>
+      <option value="p4">SAE Lista 4: Medio Mayoreo</option>
+      <option value="p7">SAE Lista 7: Mayoreo</option>
+    </select>
+  </div>
+</header>
+
+<div class="controls">
+  <input type="text" id="searchInput" class="search-bar" placeholder="Buscar por producto o clave SAE (ej. Aguacate, FRU-01)..." oninput="renderProducts()" />
+  <div class="categories" id="categoryTabs">
+    <button class="cat-btn active" onclick="setCategory('Todos', this)">Todos</button>
+    <button class="cat-btn" onclick="setCategory('Frutas', this)">🍎 Frutas</button>
+    <button class="cat-btn" onclick="setCategory('Verduras', this)">🥦 Verduras</button>
+    <button class="cat-btn" onclick="setCategory('Semillas', this)">🫘 Semillas y Chiles</button>
+    <button class="cat-btn" onclick="setCategory('Organicos', this)">🌱 Línea Orgánica</button>
+  </div>
+</div>
+
+<main class="grid" id="productGrid"></main>
+
+<!-- Barra flotante del carrito -->
+<div id="cartBar" class="cart-bar hidden" onclick="openCart()">
+  <span id="cartCount">0 artículos</span>
+  <strong>Ver pedido y pagar</strong>
+  <span id="cartTotalBar">$0.00</span>
+</div>
+
+<!-- Modal Carrito & Checkout -->
+<div id="cartModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 style="margin:0;">Tu Pedido (Lenguaje Aspel SAE)</h3>
+      <button class="close-btn" onclick="closeCart()">✕</button>
+    </div>
+    <div id="cartItemsList"></div>
+
+    <h4 style="margin:16px 0 8px;">Método de Pago (Prioridad Digital)</h4>
+    <div class="pay-options">
+      <div class="pay-card selected" id="payOnline" onclick="selectPayment('online')">
+        <div>
+          <strong>💳 Pago en Línea (Tarjeta / SPEI / QR)</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Confirmación inmediata y surtido prioritario</div>
+        </div>
+        <span class="promo-tag">ENVÍO GRATIS</span>
+      </div>
+      <div class="pay-card" id="payCash" onclick="selectPayment('cash')">
+        <div>
+          <strong>💵 Pago Contra Entrega</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Costo de envío: $35.00 MXN</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:800; margin-top:12px;">
+      <span>Total a pagar:</span>
+      <span id="modalTotal">$0.00</span>
+    </div>
+    <button class="btn-full" onclick="placeOrder()">Confirmar Pedido y Ver Rastreo GPS</button>
+  </div>
+</div>
+
+<!-- Modal Monitor en Vivo estilo Uber Eats -->
+<div id="trackerModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 style="margin:0;">Monitor de Pedido en Vivo</h3>
+      <button class="close-btn" onclick="closeTracker()">✕</button>
+    </div>
+    <div class="tracker-box">
+      <div style="font-size:0.85rem; color:var(--muted);">Tiempo estimado de entrega</div>
+      <div class="eta-big" id="etaText">28 - 35 min</div>
+      <div id="statusLabel" style="font-weight:600; color:var(--text);">1. Validando pedido en Aspel SAE...</div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="steps">
+        <span id="st1" class="active">Recibido</span>
+        <span id="st2">Preparando</span>
+        <span id="st3">En ruta GPS</span>
+        <span id="st4">Entregado</span>
+      </div>
+
+      <div class="map-sim">
+        <div class="driver-pin" id="driverPin">🚚</div>
+        <strong style="font-size:0.9rem; color:#0f172a;">Rastreo GPS de Repartidor Activo</strong>
+        <span id="gpsCoords" style="font-size:0.75rem; color:#334155;">Esperando salida de almacén...</span>
+      </div>
+    </div>
+    <div style="margin-top:12px; font-size:0.8rem; color:var(--muted);" id="saePayloadPreview"></div>
+  </div>
+</div>
+
+<script>
+  const catalog = [
+    { cve_art: "ORG-001", name: "Aguacate Hass Orgánico", cat: "Organicos", unit: "KG", exist: 12, p1: 68, p4: 60, p7: 54, emoji: "🥑" },
+    { cve_art: "FRU-014", name: "Manzana Gala Seleccionada", cat: "Frutas", unit: "KG", exist: 45, p1: 48, p4: 42, p7: 38, emoji: "🍎" },
+    { cve_art: "VER-008", name: "Jitomate Saladette", cat: "Verduras", unit: "KG", exist: 6, p1: 28, p4: 23, p7: 19, emoji: "🍅" },
+    { cve_art: "VER-019", name: "Cebolla Morada", cat: "Verduras", unit: "KG", exist: 30, p1: 40, p4: 34, p7: 30, emoji: "🧅" },
+    { cve_art: "SEM-003", name: "Chile Guajillo Primera", cat: "Semillas", unit: "KG", exist: 8, p1: 135, p4: 120, p7: 110, emoji: "🌶️" },
+    { cve_art: "ORG-005", name: "Miel de Abeja Pura 1L", cat: "Organicos", unit: "PZA", exist: 19, p1: 145, p4: 130, p7: 118, emoji: "🍯" }
+  ];
+
+  let currentCategory = "Todos";
+  let cart = {};
+  let paymentMethod = "online";
+
+  function setCategory(cat, btn) {
+    currentCategory = cat;
+    document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderProducts();
+  }
+
+  function renderProducts() {
+    const query = document.getElementById("searchInput").value.toLowerCase();
+    const listKey = document.getElementById("priceListSelect").value;
+    const grid = document.getElementById("productGrid");
+    grid.innerHTML = "";
+
+    const filtered = catalog.filter(item => {
+      const matchesCat = currentCategory === "Todos" || item.cat === currentCategory;
+      const matchesText = item.name.toLowerCase().includes(query) || item.cve_art.toLowerCase().includes(query);
+      return matchesCat && matchesText;
+    });
+
+    filtered.forEach(item => {
+      const price = item[listKey];
+      const lowStock = item.exist <= 12;
+      const stockBadge = lowStock
+        ? `<span class="stock-alert">⚠️ Quedan ${item.exist} ${item.unit}</span>`
+        : `<span class="stock-ok">✓ Disponible (${item.exist})</span>`;
+
+      grid.innerHTML += `
+        <div class="card">
+          <div>
+            <div class="badge-row">
+              <span class="sae-code">${item.cve_art}</span>
+              ${stockBadge}
+            </div>
+            <div class="prod-emoji">${item.emoji}</div>
+            <div class="prod-title">${item.name}</div>
+            <div class="prod-unit">Unidad SAE: ${item.unit}</div>
+          </div>
+          <div class="price-row">
+            <span class="price">$${price.toFixed(2)}</span>
+            <button class="add-btn" onclick="addToCart('${item.cve_art}')">+ Agregar</button>
+          </div>
+        </div>
+      `;
+    });
+    updateCartBar();
+  }
+
+  function addToCart(cve) {
+    cart[cve] = (cart[cve] || 0) + 1;
+    updateCartBar();
+  }
+
+  function changeQty(cve, delta) {
+    cart[cve] = (cart[cve] || 0) + delta;
+    if (cart[cve] <= 0) delete cart[cve];
+    renderCartModal();
+    updateCartBar();
+  }
+
+  function updateCartBar() {
+    const listKey = document.getElementById("priceListSelect").value;
+    let count = 0, subtotal = 0;
+    for (const cve in cart) {
+      const prod = catalog.find(p => p.cve_art === cve);
+      count += cart[cve];
+      subtotal += prod[listKey] * cart[cve];
+    }
+    const bar = document.getElementById("cartBar");
+    if (count === 0) {
+      bar.classList.add("hidden");
+    } else {
+      bar.classList.remove("hidden");
+      document.getElementById("cartCount").textContent = `${count} art.`;
+      document.getElementById("cartTotalBar").textContent = `$${subtotal.toFixed(2)}`;
+    }
+  }
+
+  function openCart() {
+    renderCartModal();
+    document.getElementById("cartModal").classList.add("open");
+  }
+  function closeCart() { document.getElementById("cartModal").classList.remove("open"); }
+
+  function selectPayment(method) {
+    paymentMethod = method;
+    document.getElementById("payOnline").classList.toggle("selected", method === "online");
+    document.getElementById("payCash").classList.toggle("selected", method === "cash");
+    renderCartModal();
+  }
+
+  function renderCartModal() {
+    const listKey = document.getElementById("priceListSelect").value;
+    const container = document.getElementById("cartItemsList");
+    container.innerHTML = "";
+    let subtotal = 0;
+
+    for (const cve in cart) {
+      const prod = catalog.find(p => p.cve_art === cve);
+      const lineTotal = prod[listKey] * cart[cve];
+      subtotal += lineTotal;
+      container.innerHTML += `
+        <div class="cart-item">
+          <div>
+            <strong>${prod.name}</strong>
+            <div style="font-size:0.78rem; color:var(--muted);">Clave SAE: ${prod.cve_art} • $${prod[listKey]} c/u</div>
+          </div>
+          <div class="qty-controls">
+            <button onclick="changeQty('${cve}', -1)">-</button>
+            <span style="margin:0 8px; font-weight:700;">${cart[cve]}</span>
+            <button onclick="changeQty('${cve}', 1)">+</button>
+          </div>
+        </div>
+      `;
+    }
+    const shipping = paymentMethod === "online" ? 0 : 35;
+    document.getElementById("modalTotal").textContent = `$${(subtotal + shipping).toFixed(2)}`;
+  }
+
+  function placeOrder() {
+    closeCart();
+    const listKey = document.getElementById("priceListSelect").value;
+    const totalItems = Object.values(cart).reduce((a, b) => a + b, 0);
+    const prepMinutes = 10 + (totalItems * 2);
+
+    const saeOrder = {
+      origen: "ORGANIC_LINE_WEB",
+      lista_precios: listKey.toUpperCase(),
+      pago_prioritario: paymentMethod === "online",
+      partidas: Object.entries(cart).map(([cve_art, cant]) => ({ cve_art, cant }))
+    };
+
+    document.getElementById("saePayloadPreview").innerHTML =
+      `<strong>Paquete generado para Aspel SAE:</strong><br><code>${JSON.stringify(saeOrder)}</code>`;
+    document.getElementById("etaText").textContent = `${prepMinutes} - ${prepMinutes + 10} min`;
+    document.getElementById("trackerModal").classList.add("open");
+
+    startLiveSimulation();
+  }
+
+  function startLiveSimulation() {
+    const fill = document.getElementById("progressFill");
+    const status = document.getElementById("statusLabel");
+    const pin = document.getElementById("driverPin");
+    const coords = document.getElementById("gpsCoords");
+
+    fill.style.width = "25%";
+    status.textContent = "1. Pedido registrado en Aspel SAE y pago verificado";
+
+    setTimeout(() => {
+      fill.style.width = "55%";
+      status.textContent = "2. Surtiendo productos frescos en almacén...";
+      document.getElementById("st2").classList.add("active");
+    }, 2500);
+
+    setTimeout(() => {
+      fill.style.width = "80%";
+      status.textContent = "3. Chofer en ruta hacia tu ubicación";
+      document.getElementById("st3").classList.add("active");
+      pin.style.left = "65%";
+      pin.style.top = "35%";
+      coords.textContent = "GPS en vivo: Av. Francisco Villa • A 6 min de distancia";
+    }, 5500);
+  }
+
+  function closeTracker() { document.getElementById("trackerModal").classList.remove("open"); }
+
+  renderProducts();
+</script>
+</body>
+</html>
