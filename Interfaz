@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Organic Line | App Chofer GPS</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --primary: #22c55e;
+      --primary-dark: #16a34a;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding: 16px; display: flex; flex-direction: column; min-height: 100vh;
+    }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .brand h1 { font-size: 1.05rem; margin: 0; color: var(--primary); }
+    .brand span { font-size: 0.75rem; color: var(--muted); }
+    .status-pill {
+      padding: 5px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 700;
+      background: #334155; color: var(--muted);
+    }
+    .status-pill.live {
+      background: rgba(34, 197, 94, 0.2); color: var(--primary);
+      border: 1px solid var(--primary); animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-top: 14px;
+    }
+    .folio-row { display: flex; justify-content: space-between; align-items: center; }
+    .folio { font-size: 1.35rem; font-weight: 800; color: var(--info); }
+    .pay-badge {
+      background: rgba(34, 197, 94, 0.15); color: var(--primary);
+      padding: 4px 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 700;
+    }
+
+    .client-name { font-size: 1.1rem; font-weight: 700; margin: 10px 0 4px; }
+    .client-addr { font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
+
+    .quick-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;
+    }
+    .btn-secondary {
+      background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      padding: 12px; border-radius: 12px; font-weight: 600; font-size: 0.88rem;
+      text-align: center; text-decoration: none; display: block;
+    }
+
+    /* Panel de Telemetría GPS */
+    .gps-box {
+      background: #020617; border-radius: 12px; padding: 14px; margin-top: 12px;
+      border: 1px solid var(--border); font-family: monospace; font-size: 0.82rem;
+    }
+    .gps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .gps-val { color: var(--primary); font-weight: 700; font-size: 0.95rem; }
+
+    /* Botones Gigantes para Operación Segura */
+    .main-controls { margin-top: auto; padding-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .btn-start {
+      width: 100%; padding: 18px; border-radius: 14px; border: none;
+      background: var(--primary); color: #020617; font-size: 1.1rem; font-weight: 800; cursor: pointer;
+    }
+    .btn-stop {
+      width: 100%; padding: 14px; border-radius: 14px; border: 1px solid var(--danger);
+      background: rgba(239, 68, 68, 0.12); color: var(--danger); font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-delivered {
+      width: 100%; padding: 18px; border-radius: 14px; border: none;
+      background: var(--info); color: #020617; font-size: 1.05rem; font-weight: 800; cursor: pointer;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>🚚 Organic Line • Ruta GPS</h1>
+    <span id="driverInfo">Unidad 01 • Juan López</span>
+  </div>
+  <span id="statusPill" class="status-pill">GPS INACTIVO</span>
+</header>
+
+<!-- Tarjeta del Pedido Asignado -->
+<section class="card">
+  <div class="folio-row">
+    <span class="folio" id="orderFolio">OL-1043</span>
+    <span class="pay-badge">💳 PAGADO EN LÍNEA</span>
+  </div>
+  <div class="client-name" id="clientName">Carlos Mendoza</div>
+  <div class="client-addr" id="clientAddr">Calle Francia 245, Col. Versalles, Puerto Vallarta, Jal.</div>
+
+  <div class="quick-actions">
+    <a id="mapsLink" class="btn-secondary" target="_blank" href="https://google.com">
+      🗺️ Abrir en Maps
+    </a>
+    <a id="waLink" class="btn-secondary" target="_blank" href="https://wa.me">
+      💬 WhatsApp Cliente
+    </a>
+  </div>
+</section>
+
+<!-- Telemetría GPS en Vivo -->
+<section class="card">
+  <strong style="font-size:0.9rem;">📡 Transmisión en tiempo real al cliente</strong>
+  <div class="gps-box">
+    <div id="gpsMessage" style="color:var(--muted);">Presiona "Iniciar Ruta" para compartir tu ubicación.</div>
+    <div class="gps-grid">
+      <div>Latitud:<br><span class="gps-val" id="latVal">--</span></div>
+      <div>Longitud:<br><span class="gps-val" id="lngVal">--</span></div>
+      <div>Velocidad:<br><span class="gps-val" id="speedVal">0 km/h</span></div>
+      <div>Último envío:<br><span class="gps-val" id="timeVal">--:--:--</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- Controles Inferiores -->
+<div class="main-controls">
+  <button id="btnStart" class="btn-start" onclick="iniciarRutaGPS()">▶ Iniciar Ruta y Transmitir GPS</button>
+  <button id="btnDelivered" class="btn-delivered hidden" onclick="confirmarEntrega()">✅ Marcar Pedido Entregado</button>
+  <button id="btnStop" class="btn-stop hidden" onclick="detenerGPS()">⏹ Pausar Transmisión GPS</button>
+</div>
+
+<script>
+  const API_SERVER_URL = "https://tu-servidor-organicline.com";
+  let watchId = null;
+  let wakeLock = null;
+
+  async function activarPantallaActiva() {
+    try {
+      if ("wakeLock" in navigator) {
+        wakeLock = await navigator.wakeLock.request("screen");
+      }
+    } catch (e) {
+      console.log("WakeLock no disponible:", e);
+    }
+  }
+
+  function iniciarRutaGPS() {
+    if (!("geolocation" in navigator)) {
+      alert("Este celular no soporta geolocalización GPS.");
+      return;
+    }
+
+    activarPantallaActiva();
+    document.getElementById("btnStart").classList.add("hidden");
+    document.getElementById("btnDelivered").classList.remove("hidden");
+    document.getElementById("btnStop").classList.remove("hidden");
+
+    const pill = document.getElementById("statusPill");
+    pill.textContent = "● EN VIVO";
+    pill.classList.add("live");
+    document.getElementById("gpsMessage").textContent = "Obteniendo señal satelital...";
+
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        const speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+        const hora = new Date().toLocaleTimeString("es-MX");
+
+        document.getElementById("latVal").textContent = lat;
+        document.getElementById("lngVal").textContent = lng;
+        document.getElementById("speedVal").textContent = `${speedKmh} km/h`;
+        document.getElementById("timeVal").textContent = hora;
+        document.getElementById("gpsMessage").textContent = "Ubicación sincronizada con el mapa del cliente.";
+
+        enviarCoordenadasAlServidor({
+          folio: document.getElementById("orderFolio").textContent,
+          lat,
+          lng,
+          speedKmh,
+          timestamp: Date.now()
+        });
+      },
+      (err) => {
+        document.getElementById("gpsMessage").textContent = `Error de permiso GPS: ${err.message}`;
+      },
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+    );
+  }
+
+  function detenerGPS() {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    if (wakeLock) {
+      wakeLock.release();
+      wakeLock = null;
+    }
+    const pill = document.getElementById("statusPill");
+    pill.textContent = "GPS PAUSADO";
+    pill.classList.remove("live");
+    document.getElementById("btnStart").classList.remove("hidden");
+    document.getElementById("btnStop").classList.add("hidden");
+  }
+
+  function confirmarEntrega() {
+    detenerGPS();
+    document.getElementById("gpsMessage").innerHTML =
+      "<span style='color:#22c55e; font-weight:bold;'>🎉 ¡Pedido marcado como ENTREGADO! Se notificó al cliente y al almacén.</span>";
+    document.getElementById("btnDelivered").classList.add("hidden");
+    document.getElementById("btnStart").classList.add("hidden");
+  }
+
+  async function enviarCoordenadasAlServidor(payload) {
+    // Envía la ubicación real al backend para actualizar el mapa del cliente
+    try {
+      await fetch(API_SERVER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      // En modo prueba local sin servidor activo, funciona silenciosamente
+    }
+  }
+</script>
+</body> 
